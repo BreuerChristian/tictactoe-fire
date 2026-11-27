@@ -17,11 +17,20 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
-      - name: APK bauen
+      - name: Versionscode setzen
+        run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Release-APK bauen
         working-directory: android
-        run: ./gradlew assembleDebug
-      - name: APK umbenennen
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk drei-gewinnt.apk
+        run: ./gradlew assembleRelease
+      - name: APK signieren
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ks.p12"
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/ks.p12" --ks-type PKCS12 --ks-key-alias dreigewinnt --ks-pass env:KEYSTORE_PASSWORD --out drei-gewinnt.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$APKSIGNER" verify --print-certs drei-gewinnt.apk
       - name: Release "latest" aktualisieren
         env:
           GH_TOKEN: ${{ github.token }}
