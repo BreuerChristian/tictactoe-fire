@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Drei Gewinnt</title>
+<style>
+  :root { --bg:#1e2a44; --card:#2b3b5e; --x:#ff6b6b; --o:#4dd4ac; --win:#ffd93d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:#fff; font-family:system-ui,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; }
+  #status { font-size:6vmin; min-height:8vmin; }
+  #board { display:grid; grid-template-columns:repeat(3,1fr); gap:2vmin; width:70vmin; height:70vmin; }
+  .cell { background:var(--card); border:0; border-radius:3vmin; font-size:18vmin; font-weight:800; color:#fff; }
+  .cell.X { color:var(--x); } .cell.O { color:var(--o); }
+  .cell.win { background:var(--win); color:#1e2a44; }
+  #reset { font-size:5vmin; padding:2vmin 6vmin; border:0; border-radius:3vmin; background:var(--o); color:#10241d; font-weight:700; }
+</style>
+</head>
+<body>
+  <div id="status"></div>
+  <div id="board"></div>
+  <button id="reset">Neues Spiel</button>
+<script>
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let board, turn, over;
+  const boardEl = document.getElementById('board'), statusEl = document.getElementById('status');
+  const cells = [...Array(9)].map((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'cell'; b.onclick = () => play(i); boardEl.appendChild(b); return b;
+  });
+  function start() {
+    board = Array(9).fill(''); turn = 'X'; over = false;
+    cells.forEach(c => { c.textContent = ''; c.className = 'cell'; });
+    statusEl.textContent = 'X ist dran';
+  }
+  function play(i) {
+    if (over || board[i]) return;
+    board[i] = turn; cells[i].textContent = turn; cells[i].classList.add(turn);
+    const line = LINES.find(l => l.every(k => board[k] === turn));
+    if (line) { over = true; line.forEach(k => cells[k].classList.add('win')); statusEl.textContent = turn + ' hat gewonnen! 🎉'; return; }
+    if (board.every(Boolean)) { over = true; statusEl.textContent = 'Unentschieden'; return; }
+    turn = turn === 'X' ? 'O' : 'X'; statusEl.textContent = turn + ' ist dran';
+  }
+  document.getElementById('reset').onclick = start;
+  start();
+</script>
+</body>
+</html>
